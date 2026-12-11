@@ -8,6 +8,7 @@ import { TransformResponseInterceptor } from './common/interceptors/transform-re
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { appConfig } from './config/app.config.js';
 import { validateEnv } from './config/env.validation.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -19,6 +20,7 @@ import { UsersModule } from './modules/users/users.module.js';
       validate: validateEnv,
     }),
     UsersModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [
