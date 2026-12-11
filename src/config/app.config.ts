@@ -14,6 +14,11 @@ export interface AppConfig {
     pass: string;
     from: string;
   };
+  admin: {
+    name: string;
+    email: string;
+    password: string;
+  };
 }
 
 export const appConfig = registerAs('app', (): AppConfig => {
@@ -33,6 +38,11 @@ export const appConfig = registerAs('app', (): AppConfig => {
       user: process.env.MAIL_USER ?? '',
       pass: process.env.MAIL_PASS ?? '',
       from: process.env.MAIL_FROM ?? 'ClinicCare <noreply@cliniccare.local>',
+    },
+    admin: {
+      name: process.env.ADMIN_NAME ?? 'ClinicCare Admin',
+      email: process.env.ADMIN_EMAIL ?? 'admin@cliniccare.local',
+      password: process.env.ADMIN_PASSWORD ?? '',
     },
   };
 });

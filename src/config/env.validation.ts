@@ -1,6 +1,7 @@
 import { plainToInstance, Type } from 'class-transformer';
 import {
   IsBooleanString,
+  IsEmail,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -61,6 +62,18 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   MAIL_FROM: string;
+
+  @IsString()
+  @IsNotEmpty()
+  ADMIN_NAME: string;
+
+  @IsEmail()
+  ADMIN_EMAIL: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MinLength(8)
+  ADMIN_PASSWORD: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
