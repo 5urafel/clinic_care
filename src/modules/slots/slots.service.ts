@@ -89,6 +89,67 @@ export class SlotsService {
     return slot;
   }
 
+  releaseSlot(id: string): AvailabilitySlot {
+    const slot = this.slotsById.get(id);
+
+    if (!slot) {
+      throw new NotFoundException(`Slot with id "${id}" not found`);
+    }
+
+    if (slot.status !== SlotStatus.BOOKED) {
+      throw new ConflictException('This slot is not currently booked');
+    }
+
+    slot.status = SlotStatus.AVAILABLE;
+    this.logger.log(`Marked slot ${id} as available`);
+    return slot;
+  }
+
+  moveBooking(
+    oldSlotId: string,
+    newSlotId: string,
+    doctorId: string,
+  ): { oldSlot: AvailabilitySlot; newSlot: AvailabilitySlot } {
+    const oldSlot = this.slotsById.get(oldSlotId);
+    const newSlot = this.slotsById.get(newSlotId);
+
+    if (!oldSlot || !newSlot) {
+      throw new NotFoundException('One of the requested slots was not found');
+    }
+
+    if (oldSlotId === newSlotId) {
+      throw new ConflictException(
+        'The new slot must be different from the current slot',
+      );
+    }
+
+    if (
+      oldSlot.doctorId !== doctorId ||
+      newSlot.doctorId !== doctorId
+    ) {
+      throw new ConflictException(
+        'The replacement slot must belong to the assigned doctor',
+      );
+    }
+
+    if (oldSlot.status !== SlotStatus.BOOKED) {
+      throw new ConflictException('The current slot is not booked');
+    }
+
+    if (newSlot.status !== SlotStatus.AVAILABLE) {
+      throw new ConflictException(
+        'The replacement slot is no longer available',
+      );
+    }
+
+    oldSlot.status = SlotStatus.AVAILABLE;
+    newSlot.status = SlotStatus.BOOKED;
+    this.logger.log(
+      `Moved booking from slot ${oldSlotId} to slot ${newSlotId}`,
+    );
+    return { oldSlot, newSlot };
+  }
+
   remove(id: string, doctorId: string): void {
     const slot = this.slotsById.get(id);
 

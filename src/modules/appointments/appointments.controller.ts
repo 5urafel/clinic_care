@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -24,9 +25,11 @@ import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../common/enums/user-role.enum.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import { AppointmentPolicyGuard } from './appointment-policy.guard.js';
+import { AppointmentPolicyAction } from './appointment-policy-action.decorator.js';
 import { AppointmentsService } from './appointments.service.js';
 import { AppointmentResponseDto } from './dto/appointment-response.dto.js';
 import { CreateAppointmentDto } from './dto/create-appointment.dto.js';
+import { UpdateAppointmentStatusDto } from './dto/update-appointment-status.dto.js';
 import { AppointmentMapper } from './mappers/appointment.mapper.js';
 
 @ApiTags('Appointments')
@@ -93,6 +96,70 @@ export class AppointmentsController {
     const appointment = this.appointmentsService.findByIdForActor(
       id,
       currentUser,
+    );
+    return AppointmentMapper.toResponse(appointment);
+  }
+
+  @Patch(':id/reschedule')
+  @UseGuards(AppointmentPolicyGuard)
+  @AppointmentPolicyAction('manage')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @SkipThrottle({ login: true, ai: true, upload: true })
+  @ApiOperation({ summary: 'Reschedule an appointment' })
+  @ApiOkResponse({ type: AppointmentResponseDto })
+  @ApiNotFoundResponse({ description: 'Appointment or slot not found' })
+  @ApiConflictResponse({ description: 'Slot or appointment cannot be changed' })
+  reschedule(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CreateAppointmentDto,
+    @CurrentUser() currentUser: AuthenticatedUser,
+  ): AppointmentResponseDto {
+    const appointment = this.appointmentsService.reschedule(
+      id,
+      currentUser,
+      dto,
+    );
+    return AppointmentMapper.toResponse(appointment);
+  }
+
+  @Patch(':id/cancel')
+  @UseGuards(AppointmentPolicyGuard)
+  @AppointmentPolicyAction('manage')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @SkipThrottle({ login: true, ai: true, upload: true })
+  @ApiOperation({ summary: 'Cancel an appointment and free its slot' })
+  @ApiOkResponse({ type: AppointmentResponseDto })
+  @ApiNotFoundResponse({ description: 'Appointment not found' })
+  @ApiConflictResponse({ description: 'Appointment cannot be cancelled' })
+  cancel(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() currentUser: AuthenticatedUser,
+  ): AppointmentResponseDto {
+    const appointment = this.appointmentsService.cancel(
+      id,
+      currentUser,
+    );
+    return AppointmentMapper.toResponse(appointment);
+  }
+
+  @Patch(':id/status')
+  @UseGuards(AppointmentPolicyGuard)
+  @AppointmentPolicyAction('updateStatus')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @SkipThrottle({ login: true, ai: true, upload: true })
+  @ApiOperation({ summary: 'Update an appointment status' })
+  @ApiOkResponse({ type: AppointmentResponseDto })
+  @ApiNotFoundResponse({ description: 'Appointment not found' })
+  @ApiConflictResponse({ description: 'Invalid status transition' })
+  updateStatus(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateAppointmentStatusDto,
+    @CurrentUser() currentUser: AuthenticatedUser,
+  ): AppointmentResponseDto {
+    const appointment = this.appointmentsService.updateStatus(
+      id,
+      currentUser,
+      dto,
     );
     return AppointmentMapper.toResponse(appointment);
   }
