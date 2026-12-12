@@ -14,6 +14,12 @@ import type { AppConfig } from '../../config/app.config.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { User } from './entities/user.entity.js';
 
+export interface UpdateUserData {
+  name?: string;
+  email?: string;
+  password?: string;
+}
+
 @Injectable()
 export class UsersService implements OnModuleInit {
   private static readonly BCRYPT_SALT_ROUNDS = 10;
@@ -86,6 +92,55 @@ export class UsersService implements OnModuleInit {
 
   findAll(): User[] {
     return Array.from(this.usersById.values());
+  }
+
+  async update(id: string, changes: UpdateUserData): Promise<User> {
+    const user = this.findByIdOrFail(id);
+    const updatedUser: User = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      passwordHash: user.passwordHash,
+      role: user.role,
+      createdAt: user.createdAt,
+    };
+
+    if (changes.name !== undefined) {
+      updatedUser.name = changes.name.trim();
+    }
+
+    if (changes.email !== undefined) {
+      const normalizedEmail = this.normalizeEmail(changes.email);
+      const existingId = this.userIdsByEmail.get(normalizedEmail);
+
+      if (existingId && existingId !== id) {
+        throw new ConflictException('A user with this email already exists');
+      }
+
+      if (normalizedEmail !== user.email) {
+        this.userIdsByEmail.delete(user.email);
+        this.userIdsByEmail.set(normalizedEmail, id);
+        updatedUser.email = normalizedEmail;
+      }
+    }
+
+    if (changes.password !== undefined) {
+      updatedUser.passwordHash = await bcrypt.hash(
+        changes.password,
+        UsersService.BCRYPT_SALT_ROUNDS,
+      );
+    }
+
+    this.usersById.set(id, updatedUser);
+    this.logger.log(`Updated user ${id}`);
+    return updatedUser;
+  }
+
+  remove(id: string): void {
+    const user = this.findByIdOrFail(id);
+    this.usersById.delete(id);
+    this.userIdsByEmail.delete(user.email);
+    this.logger.log(`Removed user ${id}`);
   }
 
   private normalizeEmail(email: string): string {
