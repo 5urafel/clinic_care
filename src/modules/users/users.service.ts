@@ -9,6 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { UserRole } from '../../common/enums/user-role.enum.js';
+import type { AuthenticatedUser } from '../../common/types/auth.types.js';
 import type { AppConfig } from '../../config/app.config.js';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { User } from './entities/user.entity.js';
@@ -74,6 +75,13 @@ export class UsersService implements OnModuleInit {
       throw new NotFoundException(`User with id "${id}" not found`);
     }
     return user;
+  }
+
+  findByIdForActor(id: string, actor: AuthenticatedUser): User {
+    if (actor.role !== UserRole.ADMIN && id !== actor.id) {
+      throw new NotFoundException(`User with id "${id}" not found`);
+    }
+    return this.findByIdOrFail(id);
   }
 
   findAll(): User[] {

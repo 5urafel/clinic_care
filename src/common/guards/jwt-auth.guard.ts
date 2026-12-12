@@ -5,9 +5,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import { UserRole } from '../enums/user-role.enum.js';
 import type { AppConfig } from '../../config/app.config.js';
+import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { UserRole } from '../enums/user-role.enum.js';
 import type { JwtPayload } from '../types/auth.types.js';
 import type { RequestWithUser } from '../types/http.types.js';
 
@@ -16,9 +18,19 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+
+    if (isPublic) {
+      return true;
+    }
+
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const token = this.extractBearerToken(request);
 

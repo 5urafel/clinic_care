@@ -10,6 +10,7 @@ import { IsString } from 'class-validator';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { Public } from './../src/common/decorators/public.decorator.js';
 import { configureApp } from './../src/config/app.setup.js';
 
 class TestPayloadDto {
@@ -17,6 +18,7 @@ class TestPayloadDto {
   name: string;
 }
 
+@Public()
 @Controller('test-probe')
 class TestProbeController {
   @Post('validate')
@@ -33,6 +35,18 @@ class TestProbeController {
 describe('ClinicCare Core HTTP Pipeline (e2e)', () => {
   let app: INestApplication<App>;
 
+  async function registerAndGetToken(): Promise<string> {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({
+        name: 'Pipeline Tester',
+        email: 'pipeline@example.com',
+        password: 'StrongPassword123!',
+      })
+      .expect(201);
+    return res.body.data.accessToken as string;
+  }
+
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -48,8 +62,16 @@ describe('ClinicCare Core HTTP Pipeline (e2e)', () => {
     await app.close();
   });
 
-  it('/api (GET) wraps successful responses and sets x-request-id', async () => {
-    const response = await request(app.getHttpServer()).get('/api').expect(200);
+  it('/api (GET) is protected by default and returns 401 without JWT', async () => {
+    await request(app.getHttpServer()).get('/api').expect(401);
+  });
+
+  it('/api (GET) wraps successful responses and sets x-request-id for authenticated requests', async () => {
+    const token = await registerAndGetToken();
+    const response = await request(app.getHttpServer())
+      .get('/api')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
     const requestIdHeader = response.headers['x-request-id'];
 
     expect(response.headers['x-content-type-options']).toBe('nosniff');
@@ -66,9 +88,11 @@ describe('ClinicCare Core HTTP Pipeline (e2e)', () => {
   });
 
   it('preserves incoming x-request-id header across request and response', async () => {
+    const token = await registerAndGetToken();
     const customId = 'req-trace-12345';
     const response = await request(app.getHttpServer())
       .get('/api')
+      .set('Authorization', `Bearer ${token}`)
       .set('x-request-id', customId)
       .expect(200);
 
