@@ -12,6 +12,7 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware.j
 import { appConfig } from './config/app.config.js';
 import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { AppointmentsModule } from './modules/appointments/appointments.module.js';
 import { DoctorsModule } from './modules/doctors/doctors.module.js';
 import { SlotsModule } from './modules/slots/slots.module.js';
 import { UsersModule } from './modules/users/users.module.js';
@@ -34,6 +35,7 @@ import { UsersModule } from './modules/users/users.module.js';
     AuthModule,
     DoctorsModule,
     SlotsModule,
+    AppointmentsModule,
   ],
   controllers: [AppController],
   providers: [

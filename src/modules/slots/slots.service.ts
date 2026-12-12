@@ -73,6 +73,22 @@ export class SlotsService {
     );
   }
 
+  bookAvailableSlot(id: string): AvailabilitySlot {
+    const slot = this.slotsById.get(id);
+
+    if (!slot) {
+      throw new NotFoundException(`Slot with id "${id}" not found`);
+    }
+
+    if (slot.status !== SlotStatus.AVAILABLE) {
+      throw new ConflictException('This slot is no longer available');
+    }
+
+    slot.status = SlotStatus.BOOKED;
+    this.logger.log(`Marked slot ${id} as booked`);
+    return slot;
+  }
+
   remove(id: string, doctorId: string): void {
     const slot = this.slotsById.get(id);
 
