@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
@@ -21,6 +22,12 @@ import { UsersModule } from './modules/users/users.module.js';
       load: [appConfig],
       validate: validateEnv,
     }),
+    ThrottlerModule.forRoot([
+      { name: 'default', limit: 30, ttl: 60_000 },
+      { name: 'login', limit: 5, ttl: 60_000 },
+      { name: 'ai', limit: 10, ttl: 60_000 },
+      { name: 'upload', limit: 10, ttl: 60_000 },
+    ]),
     UsersModule,
     AuthModule,
   ],
@@ -38,6 +45,10 @@ import { UsersModule } from './modules/users/users.module.js';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_INTERCEPTOR,

@@ -121,6 +121,45 @@ describe('AuthController (e2e)', () => {
     expect(typeof loginRes.body.data.accessToken).toBe('string');
   });
 
+  it('POST /api/auth/login returns 429 after 5 requests in one minute', async () => {
+    const loginPayload = {
+      email: 'limited@example.com',
+      password: 'WrongPassword123!',
+    };
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send(loginPayload)
+        .expect(401);
+    }
+
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send(loginPayload)
+      .expect(429);
+  });
+
+  it('POST /api/auth/register returns 429 after 30 requests in one minute', async () => {
+    const invalidPayload = {
+      name: 'A',
+      email: 'invalid-email',
+      password: 'short',
+    };
+
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      await request(app.getHttpServer())
+        .post('/api/auth/register')
+        .send(invalidPayload)
+        .expect(400);
+    }
+
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send(invalidPayload)
+      .expect(429);
+  });
+
   it('GET /api/auth/me requires valid JWT and returns current user profile', async () => {
     await request(app.getHttpServer()).get('/api/auth/me').expect(401);
 

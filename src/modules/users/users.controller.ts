@@ -17,6 +17,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { UserRole } from '../../common/enums/user-role.enum.js';
@@ -34,6 +35,8 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @SkipThrottle({ login: true, ai: true, upload: true })
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new user (ADMIN only)' })
   @ApiCreatedResponse({ type: UserResponseDto })
@@ -45,6 +48,12 @@ export class UsersController {
   }
 
   @Get()
+  @SkipThrottle({
+    default: true,
+    login: true,
+    ai: true,
+    upload: true,
+  })
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'List all users (ADMIN only)' })
   @ApiOkResponse({ type: [UserResponseDto] })
@@ -54,6 +63,12 @@ export class UsersController {
   }
 
   @Get(':id')
+  @SkipThrottle({
+    default: true,
+    login: true,
+    ai: true,
+    upload: true,
+  })
   @ApiOperation({ summary: 'Get a user by ID (self or ADMIN)' })
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse({ description: 'User not found' })

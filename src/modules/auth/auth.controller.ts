@@ -15,6 +15,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/auth.types.js';
@@ -31,6 +32,8 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @SkipThrottle({ login: true, ai: true, upload: true })
   @ApiOperation({ summary: 'Register a new patient account' })
   @ApiCreatedResponse({ type: AuthResponseDto })
   @ApiConflictResponse({ description: 'Email already registered' })
@@ -40,6 +43,8 @@ export class AuthController {
 
   @Public()
   @Post('login')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @SkipThrottle({ default: true, ai: true, upload: true })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Authenticate and receive a JWT access token' })
   @ApiOkResponse({ type: AuthResponseDto })
@@ -49,6 +54,12 @@ export class AuthController {
   }
 
   @Get('me')
+  @SkipThrottle({
+    default: true,
+    login: true,
+    ai: true,
+    upload: true,
+  })
   @ApiBearerAuth('bearer')
   @ApiOperation({ summary: 'Get the authenticated user profile' })
   @ApiOkResponse({ type: UserResponseDto })
